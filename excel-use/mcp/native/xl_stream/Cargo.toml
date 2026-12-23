@@ -1,0 +1,20 @@
+[package]
+name = "xl-stream"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.89"
+description = "Streaming worksheet reader used only by Excel Use's oversized-sheet SQL fallback"
+license = "MIT"
+
+[[bin]]
+name = "xl_stream"
+path = "src/main.rs"
+
+[dependencies]
+calamine = "=0.39.0"
+
+[profile.release]
+strip = true
+lto = "thin"
+codegen-units = 1
+panic = "abort"

@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "excel-use": {
+      "command": "C:\\path\\to\\python.exe",
+      "args": ["C:\\path\\to\\mcp_server.py"],
+      "env": { "PYTHONIOENCODING": "utf-8" }
+    }
+  }
+}
