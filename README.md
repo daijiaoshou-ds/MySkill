@@ -6,10 +6,10 @@
   <img alt="license" src="https://img.shields.io/badge/license-MIT-blue.svg">
   <img alt="python" src="https://img.shields.io/badge/python-3.10%2B-3776AB.svg">
   <img alt="node" src="https://img.shields.io/badge/node-18%2B-339933.svg">
-  <img alt="skills" src="https://img.shields.io/badge/skills-2-orange.svg">
+  <img alt="skills" src="https://img.shields.io/badge/skills-3-orange.svg">
 </p>
 
-审计员有 **2/3 的时间花在数据处理上**。这个仓库不做又一个 Excel 插件，而是把「怎么把数据处理变快」这件事本身，写成一套可被 AI 执行的推理流程——AI 读到方法论后，能自己判断该合并哪几张表、公式为什么会重复 75 遍、以及省下来的时间到底省在哪。
+审计员有 **2/3 的时间花在数据处理上**。这个仓库既提供能直接操作本地工作簿的 MCP 工具包，更把「怎么把数据处理变快」这件事本身，写成一套可被 AI 执行的推理流程——AI 读到方法论后，能自己判断该合并哪几张表、公式为什么会重复 75 遍、以及省下来的时间到底省在哪。
 
 ---
 
@@ -17,10 +17,11 @@
 
 - [为什么需要它](#为什么需要它)
 - [核心模型：三个概念讲清审计效率](#核心模型三个概念讲清审计效率)
-- [两个 Skill 一览](#两个-skill-一览)
+- [三个 Skill 一览](#三个-skill-一览)
 - [快速开始](#快速开始)
 - [Skill 1：audit-basis-sense（审计基感知）](#skill-1audit-basis-sense审计基感知)
 - [Skill 2：gross-margin-attribution（毛利率归因）](#skill-2gross-margin-attribution毛利率归因)
+- [Skill 3：excel-use（Excel 工作簿工具包）](#skill-3excel-useexcel-工作簿工具包)
 - [设计原则](#设计原则)
 - [环境与依赖](#环境与依赖)
 - [常见问题与边界](#常见问题与边界)
@@ -104,18 +105,18 @@ flowchart LR
 
 ---
 
-## 两个 Skill 一览
+## 三个 Skill 一览
 
-| | **audit-basis-sense** | **gross-margin-attribution** |
-| --- | --- | --- |
-| **一句话** | 诊断 Excel 工作簿结构，给出「合表 + 统一公式」的改造方案 | 把两期销售明细做成可复核的毛利率归因工作台 |
-| **解决的问题** | 结构雷同的 sheet 各自为政，公式重复 N 遍 | 毛利率变了多少、谁拉高、谁拉低 |
-| **输入** | `.xlsx` 工作簿，或用户口述的表结构 | 两期销售明细（XLSX / XLSM / CSV） |
-| **输出** | 结构 JSON + 优化方案（改造步骤 + 复杂度前后对比） | 单文件 HTML 工作台 + `analysis.json` + 中文报告 + 6 位小数 CSV |
-| **依赖** | Python 标准库 | Python + openpyxl + Node.js |
-| **是否需要 AI** | 需要（方法论由 AI 解读） | 需要（字段确认与报告撰写） |
+| | **audit-basis-sense** | **gross-margin-attribution** | **excel-use** |
+| --- | --- | --- | --- |
+| **一句话** | 诊断 Excel 工作簿结构，给出「合表 + 统一公式」的改造方案 | 把两期销售明细做成可复核的毛利率归因工作台 | 用 11 个 `xl_*` 工具直接盘点、看图、读写、重算、校验本地工作簿 |
+| **解决的问题** | 结构雷同的 sheet 各自为政，公式重复 N 遍 | 毛利率变了多少、谁拉高、谁拉低 | AI 看不见底稿布局、改完公式拿不到缓存值、大表反复往返 |
+| **输入** | `.xlsx` 工作簿，或用户口述的表结构 | 两期销售明细（XLSX / XLSM / CSV） | `.xlsx` / `.xlsm` / `.xls` / `.xlsb`（后两类先转换） |
+| **输出** | 结构 JSON + 优化方案（改造步骤 + 复杂度前后对比） | 单文件 HTML 工作台 + `analysis.json` + 中文报告 + 6 位小数 CSV | 带坐标的图、精确值/公式/样式、SQL 汇总、写回并重算后的工作簿 |
+| **依赖** | Python 标准库 | Python + openpyxl + Node.js | Python + openpyxl + Pillow；`xl_recalc`/`xl_convert` 需 Windows Excel/WPS |
+| **是否需要 AI** | 需要（方法论由 AI 解读） | 需要（字段确认与报告撰写） | 需要（布局与业务判断交给模型） |
 
-两个 Skill 的共同点：**脚本只做结构提取和数值计算，判断与解读交给 AI**。这样升级方法论时不用改代码，换数据时也不用改判断逻辑。
+分工上，前两个是**方法论与专项工作流**（该不该合表、怎么归因），`excel-use` 是**通用工作簿操作层**（怎么看、怎么改、怎么验）。三者共同的原则是：**工具只提供可核对的物理事实与计算结果，判断与解读交给 AI**。这样升级方法论时不用改代码，换数据时也不用改判断逻辑。
 
 ---
 
@@ -129,6 +130,7 @@ flowchart LR
 # 全局可用
 cp -r audit-basis-sense ~/.claude/skills/
 cp -r gross-margin-attribution ~/.claude/skills/
+cp -r excel-use ~/.claude/skills/
 
 # 或仅在当前项目可用
 cp -r audit-basis-sense ./project/.claude/skills/
@@ -142,6 +144,8 @@ cp -r audit-basis-sense ./project/.claude/skills/
 | 「存货底稿有 9 张 sheet，帮我看怎么合并」 | audit-basis-sense |
 | 「这是两期销售明细，毛利率跌了，谁拉低的？」 | gross-margin-attribution |
 | 「按客户 / 产品 / 地区拆一下毛利率变化」 | gross-margin-attribution |
+| 「把这个工作簿渲染出来看看布局，再按坐标改几格」 | excel-use |
+| 「帮我查下这张表哪些公式有错、重算后对不对」 | excel-use |
 
 Skill 的触发词、执行协议、硬规则都写在各自的 `SKILL.md` 里，可以按需改。
 
@@ -170,6 +174,28 @@ python gross-margin-attribution/scripts/run.py 销售明细.xlsx \
 产物落在 `work/`：`毛利率归因工作台.html`、`analysis.json`、`data.csv`、`quality.json` 等。
 
 > `inspect_schema.py` 给出的 `suggested_mapping` **只是候选**，不要直接拿来用——必须比对 samples、类型、缺失率和唯一值后手写 `mapping.json`。这是整个流程里最不能省的一步。
+
+### 方式三：只接入 Excel Use MCP 工具
+
+`excel-use` 自带完整 stdio MCP 服务，不需要克隆仓库或 pip 安装 `exceluse` 本身。装好依赖后，在客户端的 MCP 配置里追加一条 `excel-use`（完整样例见 `excel-use/mcp/mcp.json.example`）：
+
+```bash
+python -m pip install openpyxl pillow
+```
+
+```json
+{
+  "mcpServers": {
+    "excel-use": {
+      "command": "<python 绝对路径>",
+      "args": ["<本仓库绝对路径>/excel-use/mcp/mcp_server.py"],
+      "env": { "PYTHONIOENCODING": "utf-8" }
+    }
+  }
+}
+```
+
+重启客户端（WorkBuddy 还需在连接器管理里信任 `excel-use`）后，应能搜到 11 个 `xl_*` 工具。各客户端的配置差异与握手自检见 `excel-use/references/INSTALL.md`。
 
 ---
 
@@ -313,14 +339,58 @@ flowchart LR
 
 ---
 
+## Skill 3：excel-use（Excel 工作簿工具包）
+
+### 它做什么
+
+把本地 Excel 工作簿当成真实底稿处理：由随包的 stdio MCP 服务 `excel-use` 提供 11 个 `xl_*` 工具，**只输出可核对的物理事实**（带坐标的图、精确值/公式/样式、结构诊断、回读断言），布局与业务判断交给模型。和前两个 Skill 不同，它不规定固定调用顺序——用不用、用哪个、怎么组合，由模型按具体工作簿和任务自行决定。
+
+```mermaid
+flowchart LR
+  S["xl_sheets / xl_look<br/>盘点 + 带坐标看图"] --> R["xl_read / xl_formulas / xl_sql<br/>精确取值与汇总"]
+  R --> W["xl_write<br/>按 ops 写回"]
+  W --> C["xl_recalc<br/>真 Excel/WPS 重算"]
+  C --> K["xl_check<br/>回读断言"]
+```
+
+### 11 个工具
+
+| 工具 | 能做什么 |
+| --- | --- |
+| `xl_sheets` | 盘点工作簿：表名、行列、隐藏表、真实内容范围 |
+| `xl_align` | 多表列路径对齐诊断、发现同名异义与目标缺口 |
+| `xl_look` | 把区域渲染成带行列标尺的图片（PNG，MCP 内联 image block）；`whole=true` 出缩略图 |
+| `xl_read` | 读值 / 公式 / 两者 / `profile` 列形态 / `headers` 表头摊平 / `styles` 样式批注；支持 `targets` 批量 |
+| `xl_formulas` | 列公式原文与公式模式体检 |
+| `xl_sql` | 一条 SQL 扫全表：汇总、分组、筛选；超大表自动流式并建缓存 |
+| `xl_write` | 按 `ops` 写入：值、公式、插删行/列、`add_sheet`、样式；可选 `recalc` 顺手重算 |
+| `xl_recalc` | 用本机真 Excel/WPS 全量重算并把缓存值落盘（openpyxl 写完公式本身没有结果） |
+| `xl_check` | 回读缓存值做断言、错误值扫描、列宽溢出检查 |
+| `xl_convert` | 把 `.xls` / `.xlsb` / `.xlsm` 等另存为 `.xlsx` |
+| `xl_find` | 跨文件找某个值/文字落在哪些格（只列候选，不下结论） |
+
+`xl_look` / `xl_read` / `xl_sql` / `xl_formulas` / `xl_recalc` 都接受 `targets` 数组：一次给多个目标，按序返回，某项失败不影响其余，把 N 次往返压成 1 次。
+
+### 三条使用约定
+
+1. **文件一律给绝对路径** —— 相对路径按 MCP 服务进程的 cwd 解析，而 cwd 由客户端决定；要固定基准可设 `EXCELUSE_ROOT`。
+2. **`.xls` / `.xlsb` 先 `xl_convert`** —— 读取链路只认 OOXML；带宏工作簿可读，但另存为 `.xlsx` 会失去宏。
+3. **重算才有值** —— `xl_read`（值读法）、`xl_sql`、`xl_check` 读的是文件里的缓存值；openpyxl 写入公式后须先 `xl_recalc`，再回读校验。
+
+### 接入与参考
+
+工具在客户端工具列表里可能带前缀（如 `mcp__excel-use__xl_read`），也可能藏在延迟搜索层后，按客户端自己的方式检索即可。搜不到时才需要按 `excel-use/references/INSTALL.md` 注册随包服务；握手自检与各客户端配置样例见 `excel-use/mcp/README.md`。
+
+---
+
 ## 设计原则
 
-四条原则同时作用于两个 Skill：
+四条原则贯穿三个 Skill：
 
 1. **入口唯一** — 只以 `SKILL.md` 为执行入口，`references/` 按需读取。不一次性加载整个目录，避免 AI 被无关细节淹没。
-2. **不写死业务字段** — 所有列名、期间、维度来自 `schema` + `mapping`，靠 AI 确认而非脚本猜测。「客户」和「产品」不是硬编码的两个 tab。
-3. **脚本与认知分离** — 脚本只管结构提取和数值计算，判断与解读交给 AI。方法论升级不改代码，换数据不改判断。
-4. **可校验，不静默降级** — `quality.json` 检查拉力闭合、逐行恒等、字典基数；对不上就报错，不吞异常、不把缺失值当 0。
+2. **不写死业务字段** — 所有列名、期间、维度来自 `schema` + `mapping`，靠 AI 确认而非脚本猜测；`excel-use` 同样不做结构识别，表头、小计、列义与颜色含义交给模型判断。「客户」和「产品」不是硬编码的两个 tab。
+3. **工具与认知分离** — 工具只管结构提取、数值计算与可核对的物理事实，判断与解读交给 AI。方法论升级不改代码，换数据不改判断。
+4. **可校验，不静默降级** — `quality.json` 检查拉力闭合、逐行恒等、字典基数；`xl_check` 回读缓存值做断言、扫错误值。对不上就报错，不吞异常、不把缺失值当 0。
 
 ---
 
@@ -329,8 +399,10 @@ flowchart LR
 | 项 | 要求 |
 | --- | --- |
 | Python | ≥ 3.10 |
-| openpyxl | 仅 `gross-margin-attribution` 读 xlsx 时需要：`pip install openpyxl` |
+| openpyxl | `gross-margin-attribution` 读 xlsx 需要：`pip install openpyxl`；`excel-use` 也需要 |
+| Pillow | 仅 `excel-use` 的 `xl_look` 渲染需要：`pip install pillow` |
 | Node.js | 仅 `gross-margin-attribution/scripts/analyze.js` 需要 |
+| Excel / WPS | 仅 `excel-use` 的 `xl_recalc` / `xl_convert` 需要（Windows + COM）；其余 9 个工具不依赖 COM |
 | `audit-basis-sense` | 纯标准库，零第三方依赖 |
 
 Windows 下的两个惯例：
@@ -363,6 +435,14 @@ export PYTHONIOENCODING=utf-8     # 避免中文列名输出乱码
 - **数据量过大**：约 6,700 行 HTML 已 1.1 MB，超 2 万行建议先聚合或抽样，否则单文件页面会明显变慢。
 - **维度缺失**：归入「未填」而不是丢弃，报告必须说明缺失率。
 
+**excel-use**
+
+- **报「文件不存在」但文件明明在**：相对路径按 MCP 服务进程 cwd 解析。传绝对路径，或在 env 设 `EXCELUSE_ROOT`。
+- **公式读出来是空的**：文件里没有缓存值。先 `xl_recalc` 让真引擎重算落盘，再 `xl_read` / `xl_check`。
+- **`.xls` / `.xlsb` 读不了**：读取链路只认 OOXML，先 `xl_convert`；带宏文件另存为 `.xlsx` 会丢宏。
+- **`xl_look` 看不到图**：客户端需支持 MCP 的 image content block；不支持时文字部分仍含完整行列坐标与分页信息，可改用 `xl_read`。
+- **超大表**：单表 XML 解压后超过 512 MiB 时 `xl_sql` 自动走随包流式工具 `xl_stream.exe`（Windows x64 已随包，其它平台见 `native/xl_stream/` 自行构建或用 `EXCELUSE_STREAM_BIN` 指定）。
+
 ---
 
 ## 仓库结构
@@ -381,17 +461,27 @@ MySkill/
 │       ├── patterns.md              # 4 类底稿模式
 │       └── examples.md              # 4 个实战案例
 │
-└── gross-margin-attribution/        # Skill 2（352 KB）
-    ├── SKILL.md                     # 执行入口：硬规则 + 4 步流程
-    ├── scripts/
-    │   ├── inspect_schema.py        # 字段画像 → schema.json
-    │   ├── prepare.py               # 校验 mapping、规范化、质量检查
-    │   ├── build.py                 # 内联生成单文件 HTML
-    │   ├── analyze.js               # → analysis.json
-    │   └── run.py                   # 三步一键跑
-    ├── assets/                      # HTML / CSS / JS 模板
-    ├── references/                  # concepts / mapping / report / overview
-    └── examples/                    # case1 的 schema / mapping / 报告
+├── gross-margin-attribution/        # Skill 2（352 KB）
+│   ├── SKILL.md                     # 执行入口：硬规则 + 4 步流程
+│   ├── scripts/
+│   │   ├── inspect_schema.py        # 字段画像 → schema.json
+│   │   ├── prepare.py               # 校验 mapping、规范化、质量检查
+│   │   ├── build.py                 # 内联生成单文件 HTML
+│   │   ├── analyze.js               # → analysis.json
+│   │   └── run.py                   # 三步一键跑
+│   ├── assets/                      # HTML / CSS / JS 模板
+│   ├── references/                  # concepts / mapping / report / overview
+│   └── examples/                    # case1 的 schema / mapping / 报告
+│
+└── excel-use/                       # Skill 3（Excel 工作簿工具包）
+    ├── SKILL.md                     # 能力地图 + 11 个工具 + 接入指引
+    ├── references/INSTALL.md        # 各 harness 的 MCP 注册与排障
+    └── mcp/
+        ├── mcp_server.py            # stdio MCP 入口
+        ├── mcp.json.example         # 配置样例
+        ├── README.md                # 依赖 / 配置 / 自检
+        ├── py/exceluse/             # 11 个工具实现 + 随包 xl_stream.exe
+        └── native/xl_stream/        # 超大表流式工具 Rust 源码
 ```
 
 ---
