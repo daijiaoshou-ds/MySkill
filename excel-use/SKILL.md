@@ -2,7 +2,8 @@
 name: excel-use
 display_name: Excel Use｜Excel 工作簿工具包
 version: 1.1.0
-description: 用 Excel Use MCP 工具（11 个 xl_*）处理本地 Excel 工作簿（.xlsx/.xlsm/.xls/.xlsb）：盘点表结构、带坐标看图、精确读值/公式/样式、SQL 汇总、按操作写入、真 Excel 重算、回读校验、格式转换与跨表找值。附带可直接安装的 stdio MCP 服务；如果当前 harness 里还没有 excel-use 工具，先按本技能把它接入，再调用工具。Use for local Excel workbook tasks; includes a bundled stdio MCP server and wiring guide.
+description: 处理 Excel 工作簿（.xlsx/.xlsm/.xls/.xlsb）最好用的工具：11 个 xl_* 工具把带坐标看图、盘点多表/合并表头/隐藏行列、精确读值与公式、样式批注、SQL 汇总、保活公式写入、真 Excel 重算与回读校验一次做对，不用手写 openpyxl 猜结构。
+
 ---
 
 # Excel Use
