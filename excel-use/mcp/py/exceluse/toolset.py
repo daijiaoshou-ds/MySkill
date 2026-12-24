@@ -146,6 +146,39 @@ def _json_default(o):
 
 # ------------------------------------------------------- 格式化（照搬插件）
 
+def _compact_hidden(values, *, columns: bool = False, max_runs: int = 6) -> str:
+    """隐藏行列只报连续区间，别把一个三千行的清单逐个念给模型。
+
+    数据层仍返回完整列表供程序用；这里只压模型看到的文字。最坏情况（隐藏/可见
+    逐行交替）也只列前几个区间，再报总段数和总数，输出有上限。
+    """
+    if not values:
+        return ""
+    if columns:
+        from openpyxl.utils import column_index_from_string, get_column_letter
+        nums = sorted({column_index_from_string(str(v)) for v in values})
+        label = lambda n: get_column_letter(n)  # noqa: E731
+        unit = "列"
+    else:
+        nums = sorted({int(v) for v in values})
+        label = str
+        unit = "行"
+    runs: list[tuple[int, int]] = []
+    start = prev = nums[0]
+    for n in nums[1:]:
+        if n == prev + 1:
+            prev = n
+            continue
+        runs.append((start, prev))
+        start = prev = n
+    runs.append((start, prev))
+    parts = [label(a) if a == b else f"{label(a)}-{label(b)}" for a, b in runs]
+    shown = "、".join(parts[:max_runs])
+    if len(parts) > max_runs:
+        shown += f" 等 {len(parts)} 段"
+    return f"{shown}（共 {len(nums)} {unit}）"
+
+
 def _fmt_look(meta: dict, coords: bool = True) -> str:
     """图必须配坐标对照，否则「看图」只能得出形容词。
 
@@ -190,9 +223,9 @@ def _fmt_look(meta: dict, coords: bool = True) -> str:
     else:
         lines.append(f"  图片 {pix.get('width')}x{pix.get('height')}px（坐标表已关，要定位单格加 coords=true）")
     if meta.get("hidden_rows"):
-        lines.append(f"注意：区域内有隐藏行 {','.join(map(str, meta['hidden_rows']))}（图上不占高度）")
+        lines.append(f"注意：区域内有隐藏行 {_compact_hidden(meta['hidden_rows'])}；图上不占高度")
     if meta.get("hidden_cols"):
-        lines.append(f"注意：区域内有隐藏列 {','.join(map(str, meta['hidden_cols']))}（图上不占宽度）")
+        lines.append(f"注意：区域内有隐藏列 {_compact_hidden(meta['hidden_cols'], columns=True)}；图上不占宽度")
     lines.append("")
     lines.append("看图只读结构（层级/合并/边框/颜色/对齐/删除线/谁挤成了 ######），"
                  "精确数字用 xl_read 取值，不要从像素里读数字。")
@@ -302,9 +335,9 @@ def _fmt_styles(r: dict) -> str:
     if r.get("hidden_rows") or r.get("hidden_cols"):
         hid = []
         if r.get("hidden_rows"):
-            hid.append("行 " + ",".join(map(str, r["hidden_rows"])))
+            hid.append("行 " + _compact_hidden(r["hidden_rows"]))
         if r.get("hidden_cols"):
-            hid.append("列 " + ",".join(r["hidden_cols"]))
+            hid.append("列 " + _compact_hidden(r["hidden_cols"], columns=True))
         lines.append("隐藏：" + "；".join(hid))
 
     comments = r.get("comments") or []

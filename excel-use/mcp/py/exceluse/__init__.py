@@ -22,7 +22,7 @@ _LAZY = ("com", "kit", "viewport", "sheetfast", "render", "numfmt", "bridge",
          "exceld", "align")
 
 __all__ = list(_LAZY)
-__version__ = "0.8.2"
+__version__ = "0.8.4"
 
 
 def __getattr__(name: str):
